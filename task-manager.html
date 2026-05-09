@@ -1,0 +1,1633 @@
+<!DOCTYPE html>
+
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0d0f14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="مدير المهام">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="format-detection" content="telephone=no">
+<title>مدير المهام</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23e8c97a'/%3E%3Ctext x='50' y='68' font-size='60' text-anchor='middle' fill='%230d0f14' font-family='sans-serif' font-weight='700'%3E%D9%85%3C/text%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0f14;
+    --surface: #161921;
+    --surface2: #1e2230;
+    --border: #2a2f42;
+    --accent: #e8c97a;
+    --accent2: #c4a24a;
+    --text: #e8eaf0;
+    --text-muted: #7a8099;
+    --text-dim: #4a5068;
+    --danger: #e87a7a;
+    --success: #7ae8a8;
+    --reminder: #7ab8e8;
+    --shadow: 0 8px 32px rgba(0,0,0,0.5);
+  }
+
+- { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+font-family: ‘IBM Plex Sans Arabic’, sans-serif;
+background: var(–bg);
+color: var(–text);
+min-height: 100vh;
+min-height: 100dvh;
+display: flex;
+flex-direction: column;
+overflow: hidden;
+}
+
+/* Subtle noise texture */
+body::before {
+content: ‘’;
+position: fixed;
+inset: 0;
+background-image: url(“data:image/svg+xml,%3Csvg viewBox=‘0 0 256 256’ xmlns=‘http://www.w3.org/2000/svg’%3E%3Cfilter id=‘n’%3E%3CfeTurbulence type=‘fractalNoise’ baseFrequency=‘0.9’ numOctaves=‘4’ stitchTiles=‘stitch’/%3E%3C/filter%3E%3Crect width=‘100%25’ height=‘100%25’ filter=‘url(%23n)’ opacity=‘0.03’/%3E%3C/svg%3E”);
+pointer-events: none;
+z-index: 0;
+}
+
+header {
+padding: 52px 20px 14px;
+border-bottom: 1px solid var(–border);
+display: flex;
+align-items: center;
+gap: 12px;
+position: relative;
+z-index: 1;
+background: linear-gradient(180deg, rgba(232,201,122,0.05) 0%, transparent 100%);
+flex-shrink: 0;
+}
+
+.logo-mark {
+width: 36px;
+height: 36px;
+background: var(–accent);
+border-radius: 9px;
+display: flex;
+align-items: center;
+justify-content: center;
+font-size: 17px;
+color: var(–bg);
+font-weight: 700;
+flex-shrink: 0;
+}
+
+header h1 {
+font-size: 18px;
+font-weight: 600;
+letter-spacing: -0.02em;
+color: var(–text);
+}
+
+header p {
+font-size: 11px;
+color: var(–text-muted);
+margin-top: 1px;
+}
+
+.date-display {
+margin-right: auto;
+text-align: left;
+font-size: 11px;
+color: var(–text-muted);
+}
+
+.date-display span {
+display: block;
+font-size: 14px;
+font-weight: 600;
+color: var(–accent);
+}
+
+.date-display span:last-child {
+font-size: 11px;
+font-weight: 400;
+}
+
+/* ===== LAYOUT ===== */
+.app-body {
+display: flex;
+flex-direction: column;
+flex: 1;
+position: relative;
+z-index: 1;
+overflow: hidden;
+}
+
+/* Tab bar at bottom */
+.tab-bar {
+display: flex;
+border-top: 1px solid var(–border);
+background: var(–surface);
+flex-shrink: 0;
+z-index: 10;
+padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.tab-btn {
+flex: 1;
+display: flex;
+flex-direction: column;
+align-items: center;
+gap: 4px;
+padding: 10px 4px;
+background: none;
+border: none;
+color: var(–text-dim);
+font-family: inherit;
+font-size: 10px;
+cursor: pointer;
+transition: color 0.2s;
+position: relative;
+}
+
+.tab-btn.active { color: var(–accent); }
+.tab-btn .tab-icon { font-size: 20px; }
+
+.tab-btn .tab-badge {
+position: absolute;
+top: 8px;
+left: 50%;
+transform: translateX(6px);
+background: var(–accent);
+color: var(–bg);
+font-size: 9px;
+font-weight: 700;
+padding: 1px 5px;
+border-radius: 20px;
+min-width: 16px;
+text-align: center;
+display: none;
+}
+
+.tab-btn .tab-badge.visible { display: block; }
+
+/* Pages */
+.page {
+display: none;
+flex: 1;
+overflow-y: auto;
+-webkit-overflow-scrolling: touch;
+}
+
+.page.active { display: flex; flex-direction: column; }
+
+/* ===== MAIN AREA ===== */
+.main {
+flex: 1;
+padding: 20px 16px;
+overflow-y: auto;
+-webkit-overflow-scrolling: touch;
+}
+
+.section-header {
+display: flex;
+align-items: center;
+justify-content: space-between;
+margin-bottom: 16px;
+}
+
+.section-title {
+font-size: 12px;
+font-weight: 600;
+text-transform: uppercase;
+letter-spacing: 0.1em;
+color: var(–text-muted);
+}
+
+/* Add Task Button */
+.btn-add {
+display: flex;
+align-items: center;
+gap: 6px;
+background: var(–accent);
+color: var(–bg);
+border: none;
+padding: 9px 16px;
+border-radius: 10px;
+font-size: 13px;
+font-weight: 600;
+font-family: inherit;
+cursor: pointer;
+transition: all 0.2s;
+-webkit-tap-highlight-color: transparent;
+}
+
+.btn-add:active {
+background: #f0d48a;
+transform: scale(0.97);
+}
+
+/* Modal - slides up from bottom on mobile */
+.modal-overlay {
+position: fixed;
+inset: 0;
+background: rgba(0,0,0,0.7);
+backdrop-filter: blur(4px);
+z-index: 100;
+display: flex;
+align-items: flex-end;
+justify-content: center;
+opacity: 0;
+pointer-events: none;
+transition: opacity 0.25s;
+}
+
+.modal-overlay.active {
+opacity: 1;
+pointer-events: all;
+}
+
+.modal {
+background: var(–surface);
+border: 1px solid var(–border);
+border-radius: 24px 24px 0 0;
+padding: 24px 20px;
+padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+width: 100%;
+max-width: 600px;
+max-height: 92dvh;
+overflow-y: auto;
+-webkit-overflow-scrolling: touch;
+box-shadow: var(–shadow), 0 0 0 1px rgba(232,201,122,0.1);
+transform: translateY(40px);
+transition: transform 0.3s cubic-bezier(0.32,0.72,0,1);
+}
+
+/* Drag handle */
+.modal::before {
+content: ‘’;
+display: block;
+width: 36px;
+height: 4px;
+background: var(–border);
+border-radius: 2px;
+margin: 0 auto 20px;
+}
+
+.modal-overlay.active .modal {
+transform: translateY(0);
+}
+
+.modal h2 {
+font-size: 18px;
+font-weight: 700;
+margin-bottom: 20px;
+color: var(–accent);
+}
+
+.form-group {
+margin-bottom: 16px;
+}
+
+.form-group label {
+display: block;
+font-size: 11px;
+font-weight: 600;
+text-transform: uppercase;
+letter-spacing: 0.1em;
+color: var(–text-muted);
+margin-bottom: 7px;
+}
+
+.form-group input,
+.form-group textarea,
+.form-group select {
+width: 100%;
+background: var(–surface2);
+border: 1px solid var(–border);
+border-radius: 12px;
+padding: 13px 14px;
+color: var(–text);
+font-family: inherit;
+font-size: 16px; /* 16px prevents iOS zoom */
+transition: border-color 0.2s;
+outline: none;
+resize: none;
+-webkit-appearance: none;
+}
+
+.form-group input:focus,
+.form-group textarea:focus,
+.form-group select:focus {
+border-color: var(–accent);
+box-shadow: 0 0 0 3px rgba(232,201,122,0.1);
+}
+
+.form-group textarea { height: 80px; }
+
+.form-row {
+display: grid;
+grid-template-columns: 1fr 1fr;
+gap: 12px;
+}
+
+.modal-actions {
+display: flex;
+gap: 10px;
+margin-top: 20px;
+}
+
+.btn-cancel {
+flex: 1;
+background: transparent;
+border: 1px solid var(–border);
+color: var(–text-muted);
+padding: 13px 16px;
+border-radius: 12px;
+font-family: inherit;
+font-size: 15px;
+cursor: pointer;
+transition: all 0.2s;
+-webkit-tap-highlight-color: transparent;
+}
+
+.btn-save {
+flex: 2;
+background: var(–accent);
+color: var(–bg);
+border: none;
+padding: 13px 20px;
+border-radius: 12px;
+font-family: inherit;
+font-size: 15px;
+font-weight: 600;
+cursor: pointer;
+transition: all 0.2s;
+-webkit-tap-highlight-color: transparent;
+}
+
+.btn-save:active { background: #f0d48a; transform: scale(0.98); }
+
+/* Task Cards */
+.tasks-grid {
+display: flex;
+flex-direction: column;
+gap: 10px;
+}
+
+.task-card {
+background: var(–surface);
+border: 1px solid var(–border);
+border-radius: 16px;
+overflow: hidden;
+transition: border-color 0.2s;
+-webkit-tap-highlight-color: transparent;
+}
+
+.task-card:active {
+border-color: rgba(232,201,122,0.3);
+}
+
+.task-card.done {
+opacity: 0.5;
+}
+
+.task-header {
+display: flex;
+align-items: center;
+gap: 12px;
+padding: 15px 16px;
+cursor: pointer;
+user-select: none;
+}
+
+.task-check {
+width: 26px;
+height: 26px;
+border-radius: 50%;
+border: 2px solid var(–border);
+flex-shrink: 0;
+cursor: pointer;
+display: flex;
+align-items: center;
+justify-content: center;
+transition: all 0.2s;
+font-size: 12px;
+}
+
+.task-check.checked { background: var(–success); border-color: var(–success); color: var(–bg); }
+
+.task-title-wrap {
+flex: 1;
+min-width: 0;
+}
+
+.task-name {
+font-size: 15px;
+font-weight: 600;
+color: var(–text);
+white-space: nowrap;
+overflow: hidden;
+text-overflow: ellipsis;
+}
+
+.task-card.done .task-name { text-decoration: line-through; color: var(–text-muted); }
+
+.task-meta {
+display: flex;
+gap: 6px;
+margin-top: 5px;
+flex-wrap: wrap;
+}
+
+.tag {
+font-size: 10px;
+padding: 2px 8px;
+border-radius: 20px;
+font-weight: 500;
+}
+
+.tag-duration { background: rgba(122,184,232,0.12); color: var(–reminder); }
+.tag-reminder { background: rgba(232,201,122,0.12); color: var(–accent); }
+.tag-priority-high { background: rgba(232,122,122,0.12); color: var(–danger); }
+.tag-priority-medium { background: rgba(232,201,122,0.12); color: var(–accent); }
+.tag-priority-low { background: rgba(122,232,168,0.12); color: var(–success); }
+
+.task-arrow {
+color: var(–text-dim);
+font-size: 11px;
+transition: transform 0.25s;
+flex-shrink: 0;
+}
+
+.task-card.expanded .task-arrow { transform: rotate(90deg); }
+
+.task-body {
+max-height: 0;
+overflow: hidden;
+transition: max-height 0.3s ease;
+}
+
+.task-card.expanded .task-body { max-height: 1000px; }
+
+.task-body-inner {
+padding: 0 16px 16px;
+border-top: 1px solid var(–border);
+padding-top: 14px;
+}
+
+.task-desc {
+font-size: 14px;
+color: var(–text-muted);
+line-height: 1.7;
+margin-bottom: 14px;
+white-space: pre-wrap;
+word-wrap: break-word;
+}
+
+.task-actions {
+display: flex;
+gap: 8px;
+}
+
+.btn-sm {
+font-size: 13px;
+padding: 8px 16px;
+border-radius: 10px;
+border: 1px solid var(–border);
+background: transparent;
+color: var(–text-muted);
+font-family: inherit;
+cursor: pointer;
+transition: all 0.2s;
+-webkit-tap-highlight-color: transparent;
+}
+
+.btn-sm:active { border-color: var(–accent); color: var(–accent); }
+.btn-sm.danger:active { border-color: var(–danger); color: var(–danger); }
+
+.empty-state {
+text-align: center;
+padding: 60px 30px;
+color: var(–text-dim);
+}
+
+.empty-state .icon { font-size: 44px; margin-bottom: 14px; }
+.empty-state p { font-size: 14px; }
+
+/* ===== SIDEBAR / REMINDERS PAGE ===== */
+.sidebar {
+flex: 1;
+display: flex;
+flex-direction: column;
+overflow: hidden;
+}
+
+.sidebar-header {
+padding: 20px 16px 14px;
+border-bottom: 1px solid var(–border);
+flex-shrink: 0;
+}
+
+.sidebar-title {
+font-size: 11px;
+font-weight: 700;
+text-transform: uppercase;
+letter-spacing: 0.12em;
+color: var(–text-muted);
+display: flex;
+align-items: center;
+gap: 8px;
+}
+
+.reminder-badge {
+background: var(–accent);
+color: var(–bg);
+font-size: 10px;
+font-weight: 700;
+padding: 1px 7px;
+border-radius: 20px;
+}
+
+.sidebar-date {
+font-size: 20px;
+font-weight: 700;
+color: var(–text);
+margin-top: 6px;
+}
+
+.sidebar-content {
+flex: 1;
+overflow-y: auto;
+-webkit-overflow-scrolling: touch;
+padding: 14px 16px;
+}
+
+.reminder-item {
+background: var(–surface2);
+border: 1px solid var(–border);
+border-radius: 14px;
+padding: 14px 16px;
+margin-bottom: 10px;
+border-right: 3px solid var(–accent);
+animation: slideIn 0.3s ease;
+}
+
+@keyframes slideIn {
+from { opacity: 0; transform: translateX(-10px); }
+to { opacity: 1; transform: translateX(0); }
+}
+
+.reminder-item .r-name {
+font-size: 15px;
+font-weight: 600;
+color: var(–text);
+}
+
+.reminder-item .r-note {
+font-size: 12px;
+color: var(–text-muted);
+margin-top: 4px;
+}
+
+.reminder-item .r-icon {
+font-size: 18px;
+margin-bottom: 6px;
+}
+
+.no-reminders {
+text-align: center;
+padding: 50px 20px;
+color: var(–text-dim);
+font-size: 14px;
+}
+
+.no-reminders .icon { font-size: 36px; margin-bottom: 10px; }
+
+/* Filter chips */
+.filters {
+display: flex;
+gap: 8px;
+margin-bottom: 14px;
+overflow-x: auto;
+-webkit-overflow-scrolling: touch;
+padding-bottom: 4px;
+}
+
+.filters::-webkit-scrollbar { display: none; }
+
+.chip {
+flex-shrink: 0;
+padding: 7px 14px;
+border-radius: 20px;
+border: 1px solid var(–border);
+background: var(–surface);
+color: var(–text-muted);
+font-family: inherit;
+font-size: 12px;
+cursor: pointer;
+transition: all 0.2s;
+-webkit-tap-highlight-color: transparent;
+white-space: nowrap;
+}
+
+.chip.active {
+background: var(–accent);
+border-color: var(–accent);
+color: var(–bg);
+font-weight: 600;
+}
+
+/* Toast */
+.toast {
+position: fixed;
+bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+right: 50%;
+transform: translateX(50%) translateY(100px);
+background: var(–surface2);
+border: 1px solid var(–border);
+color: var(–text);
+padding: 12px 20px;
+border-radius: 12px;
+font-size: 13px;
+box-shadow: var(–shadow);
+z-index: 200;
+opacity: 0;
+transition: opacity 0.25s, transform 0.25s;
+pointer-events: none;
+max-width: 90vw;
+}
+
+.toast.show {
+opacity: 1;
+transform: translateX(50%) translateY(0);
+}
+
+.toast.success { border-color: var(–success); }
+.toast.error { border-color: var(–danger); }
+
+/* Confirm Dialog */
+.confirm-overlay {
+position: fixed;
+inset: 0;
+background: rgba(0,0,0,0.7);
+backdrop-filter: blur(4px);
+z-index: 150;
+display: flex;
+align-items: center;
+justify-content: center;
+padding: 24px;
+opacity: 0;
+pointer-events: none;
+transition: opacity 0.2s;
+}
+
+.confirm-overlay.active { opacity: 1; pointer-events: all; }
+
+.confirm-box {
+background: var(–surface);
+border: 1px solid var(–border);
+border-radius: 18px;
+padding: 24px 20px;
+width: 100%;
+max-width: 340px;
+text-align: center;
+transform: scale(0.95);
+transition: transform 0.2s;
+}
+
+.confirm-overlay.active .confirm-box { transform: scale(1); }
+
+.confirm-box h3 {
+font-size: 17px;
+color: var(–text);
+margin-bottom: 8px;
+}
+
+.confirm-box p {
+font-size: 13px;
+color: var(–text-muted);
+margin-bottom: 20px;
+line-height: 1.6;
+}
+
+.confirm-actions {
+display: flex;
+gap: 10px;
+}
+
+.confirm-actions button {
+flex: 1;
+padding: 12px;
+border-radius: 10px;
+font-family: inherit;
+font-size: 14px;
+font-weight: 600;
+cursor: pointer;
+border: none;
+-webkit-tap-highlight-color: transparent;
+}
+
+.confirm-no {
+background: var(–surface2);
+color: var(–text-muted);
+border: 1px solid var(–border) !important;
+}
+
+.confirm-yes {
+background: var(–danger);
+color: var(–bg);
+}
+
+/* Sync indicator */
+.sync-status {
+display: flex;
+align-items: center;
+gap: 6px;
+font-size: 11px;
+color: var(–text-muted);
+margin-top: 2px;
+}
+
+.sync-dot {
+width: 8px;
+height: 8px;
+border-radius: 50%;
+background: var(–text-dim);
+transition: background 0.3s;
+flex-shrink: 0;
+}
+
+.sync-dot.online { background: var(–success); box-shadow: 0 0 8px rgba(122,232,168,0.5); }
+.sync-dot.syncing { background: var(–accent); animation: pulse 1s infinite; }
+.sync-dot.error { background: var(–danger); }
+
+@keyframes pulse {
+0%, 100% { opacity: 1; }
+50% { opacity: 0.3; }
+}
+
+/* Refresh button */
+.btn-refresh {
+background: transparent;
+border: 1px solid var(–border);
+color: var(–text-muted);
+width: 38px;
+height: 38px;
+border-radius: 10px;
+font-size: 16px;
+cursor: pointer;
+display: flex;
+align-items: center;
+justify-content: center;
+-webkit-tap-highlight-color: transparent;
+flex-shrink: 0;
+transition: all 0.2s;
+font-family: inherit;
+}
+
+.btn-refresh:active { transform: scale(0.95); border-color: var(–accent); }
+.btn-refresh.spinning { animation: spin 1s linear infinite; }
+
+@keyframes spin {
+from { transform: rotate(0); }
+to { transform: rotate(360deg); }
+}
+
+/* Author tag */
+.tag-author {
+background: rgba(196,162,74,0.15);
+color: var(–accent2);
+}
+
+/* User name modal (first time) */
+.name-modal-content {
+text-align: center;
+}
+
+.name-modal-content .icon {
+font-size: 48px;
+margin-bottom: 12px;
+}
+
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(–border); border-radius: 4px; }
+
+/* Color accent for priority left border */
+.task-card[data-priority=“عالية”] { border-right: 3px solid var(–danger); }
+.task-card[data-priority=“متوسطة”] { border-right: 3px solid var(–accent); }
+.task-card[data-priority=“منخفضة”] { border-right: 3px solid var(–success); }
+
+input[type=“date”]::-webkit-calendar-picker-indicator {
+filter: invert(0.7);
+cursor: pointer;
+}
+
+select option { background: var(–surface2); }
+</style>
+
+</head>
+<body>
+
+<header>
+  <div class="logo-mark">م</div>
+  <div>
+    <h1>مدير المهام</h1>
+    <div class="sync-status">
+      <span class="sync-dot" id="syncDot"></span>
+      <span id="syncText">في انتظار الاتصال...</span>
+    </div>
+  </div>
+  <div class="date-display">
+    <span id="todayDate"></span>
+    <span id="todayDay"></span>
+  </div>
+</header>
+
+<div class="app-body">
+
+  <!-- Page: Tasks -->
+
+  <div class="page active" id="pageTasks">
+    <main class="main">
+      <div class="section-header">
+        <span class="section-title">📋 قائمة المهام</span>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <button class="btn-refresh" onclick="syncFromCloud(true)" id="refreshBtn" aria-label="تحديث">↻</button>
+          <button class="btn-add" onclick="openModal()">
+            <span>+</span> مهمة
+          </button>
+        </div>
+      </div>
+      <div class="filters">
+        <button class="chip active" data-filter="all" onclick="setFilter('all')">الكل</button>
+        <button class="chip" data-filter="active" onclick="setFilter('active')">النشطة</button>
+        <button class="chip" data-filter="done" onclick="setFilter('done')">المكتملة</button>
+        <button class="chip" data-filter="high" onclick="setFilter('high')">🔴 عالية</button>
+        <button class="chip" data-filter="medium" onclick="setFilter('medium')">🟡 متوسطة</button>
+        <button class="chip" data-filter="low" onclick="setFilter('low')">🟢 منخفضة</button>
+      </div>
+      <div class="tasks-grid" id="tasksList">
+        <div class="empty-state">
+          <div class="icon">📝</div>
+          <p>لا توجد مهام بعد. أضف مهمتك الأولى!</p>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Page: Reminders -->
+
+  <div class="page" id="pageReminders">
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div class="sidebar-title">
+          🔔 تذكيرات اليوم
+          <span class="reminder-badge" id="reminderCount">0</span>
+        </div>
+        <div class="sidebar-date" id="sidebarDate"></div>
+      </div>
+      <div class="sidebar-content" id="reminderList">
+        <div class="no-reminders">
+          <div class="icon">🌙</div>
+          <p>لا توجد تذكيرات لهذا اليوم</p>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Page: This Week -->
+
+  <div class="page" id="pageWeek">
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div class="sidebar-title">
+          📆 خلال أسبوع
+          <span class="reminder-badge" id="weekCount">0</span>
+        </div>
+        <div class="sidebar-date" id="weekRange"></div>
+      </div>
+      <div class="sidebar-content" id="weekList">
+        <div class="no-reminders">
+          <div class="icon">🗓</div>
+          <p>لا توجد مهام هذا الأسبوع</p>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Tab Bar -->
+
+  <nav class="tab-bar">
+    <button class="tab-btn active" id="tabTasks" onclick="switchTab('Tasks')">
+      <span class="tab-icon">📋</span>
+      المهام
+    </button>
+    <button class="tab-btn" id="tabWeek" onclick="switchTab('Week')">
+      <span class="tab-icon">📆</span>
+      هذا الأسبوع
+      <span class="tab-badge" id="weekBadge">0</span>
+    </button>
+    <button class="tab-btn" id="tabReminders" onclick="switchTab('Reminders')">
+      <span class="tab-icon">🔔</span>
+      التذكيرات
+      <span class="tab-badge" id="tabBadge">0</span>
+    </button>
+  </nav>
+
+</div>
+
+<!-- Add/Edit Task Modal -->
+
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <h2>✦ مهمة جديدة</h2>
+
+```
+<div class="form-group">
+  <label>عنوان المهمة</label>
+  <input type="text" id="fTitle" placeholder="اكتب عنوان المهمة..." />
+</div>
+
+<div class="form-group">
+  <label>التفاصيل</label>
+  <textarea id="fDesc" placeholder="أضف وصفاً أو ملاحظات..."></textarea>
+</div>
+
+<div class="form-row">
+  <div class="form-group">
+    <label>المدة الزمنية</label>
+    <input type="text" id="fDuration" placeholder="مثال: 3 أيام، أسبوع" />
+  </div>
+  <div class="form-group">
+    <label>الأولوية</label>
+    <select id="fPriority">
+      <option value="عالية">🔴 عالية</option>
+      <option value="متوسطة" selected>🟡 متوسطة</option>
+      <option value="منخفضة">🟢 منخفضة</option>
+    </select>
+  </div>
+</div>
+
+<div class="form-group">
+  <label>📅 تاريخ التذكير</label>
+  <input type="date" id="fReminder" />
+</div>
+
+<div class="modal-actions">
+  <button class="btn-cancel" onclick="closeModal()">إلغاء</button>
+  <button class="btn-save" onclick="saveTask()">حفظ المهمة ✦</button>
+</div>
+```
+
+  </div>
+</div>
+
+<!-- Toast -->
+
+<div class="toast" id="toast"></div>
+
+<!-- First-time Name Modal -->
+
+<div class="confirm-overlay" id="nameOverlay">
+  <div class="confirm-box name-modal-content">
+    <div class="icon">👋</div>
+    <h3>مرحباً بك</h3>
+    <p>اكتب اسمك ليظهر على المهام التي تضيفها — حتى يعرف الطرف الآخر من أضافها.</p>
+    <input type="text" id="nameInput" placeholder="اسمك..." style="width:100%; background:var(--surface2); border:1px solid var(--border); border-radius:10px; padding:12px 14px; color:var(--text); font-family:inherit; font-size:16px; outline:none; margin-bottom:14px; text-align:center;" />
+    <div class="confirm-actions">
+      <button class="confirm-yes" id="nameSaveBtn" style="background:var(--accent); color:var(--bg);">حفظ</button>
+    </div>
+  </div>
+</div>
+
+<!-- Confirm Dialog -->
+
+<div class="confirm-overlay" id="confirmOverlay">
+  <div class="confirm-box">
+    <h3 id="confirmTitle">تأكيد الحذف</h3>
+    <p id="confirmText">هل أنت متأكد من حذف هذه المهمة؟</p>
+    <div class="confirm-actions">
+      <button class="confirm-no" onclick="hideConfirm()">إلغاء</button>
+      <button class="confirm-yes" id="confirmYesBtn">حذف</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ===== Tab Navigation =====
+  function switchTab(name) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('page' + name).classList.add('active');
+    document.getElementById('tab' + name).classList.add('active');
+    // Scroll to top when switching tabs
+    document.getElementById('page' + name).scrollTop = 0;
+    const main = document.getElementById('page' + name).querySelector('.main, .sidebar-content');
+    if (main) main.scrollTop = 0;
+  }
+
+  // ===== Helpers =====
+  // XSS-safe HTML escape
+  function esc(str) {
+    if (str == null) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  // Local-time YYYY-MM-DD (avoids UTC offset bug)
+  function localDateStr(d) {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
+  // Toast notification
+  let toastTimer;
+  function showToast(message, type = 'success') {
+    const t = document.getElementById('toast');
+    t.textContent = message;
+    t.className = 'toast show ' + type;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+  }
+
+  // Custom confirm
+  let confirmCallback = null;
+  function showConfirm(title, text, onYes) {
+    document.getElementById('confirmTitle').textContent = title;
+    document.getElementById('confirmText').textContent = text;
+    confirmCallback = onYes;
+    document.getElementById('confirmOverlay').classList.add('active');
+  }
+
+  function hideConfirm() {
+    document.getElementById('confirmOverlay').classList.remove('active');
+    confirmCallback = null;
+  }
+
+  document.getElementById('confirmYesBtn').addEventListener('click', () => {
+    if (confirmCallback) confirmCallback();
+    hideConfirm();
+  });
+
+  document.getElementById('confirmOverlay').addEventListener('click', function(e) {
+    if (e.target === this) hideConfirm();
+  });
+
+  // ===== Cloud Configuration (JSONBin.io) =====
+  const CLOUD_CONFIG = {
+    binId: '69ffa577250b1311c328f565',
+    apiKey: '$2a$10$/mBQtE.O94c9iPyuSVXcO.p2M8AE.nU85VOy7GnS2SFgS7BOfQ5.y',
+    baseUrl: 'https://api.jsonbin.io/v3/b'
+  };
+
+  // ===== State =====
+  let tasks = [];
+  let editingId = null;
+  let currentFilter = 'all';
+  let userName = localStorage.getItem('userName_v1') || '';
+  let lastSyncedAt = 0;
+  let isSyncing = false;
+  let isDirty = false; // local has changes not yet pushed
+  let lastSyncedHash = ''; // to skip unnecessary renders
+  let retryCount = 0;
+  const MAX_RETRIES = 3;
+
+  // Cache for offline fallback
+  try {
+    const cached = JSON.parse(localStorage.getItem('tasks_v1') || '[]');
+    if (Array.isArray(cached)) tasks = cached;
+  } catch (e) {}
+
+  // Quick hash for change detection
+  function hashTasks(arr) {
+    // Sum of char codes of stringified content - good enough to detect any change
+    const s = JSON.stringify(arr);
+    let h = 0;
+    for (let i = 0; i < s.length; i++) {
+      h = ((h << 5) - h + s.charCodeAt(i)) | 0;
+    }
+    return h + ':' + s.length;
+  }
+
+  // ===== Sync Status UI =====
+  function setSyncStatus(state, text) {
+    const dot = document.getElementById('syncDot');
+    const txt = document.getElementById('syncText');
+    dot.className = 'sync-dot ' + state;
+    txt.textContent = text;
+  }
+
+  // Fetch with timeout
+  function fetchWithTimeout(url, options = {}, timeout = 10000) {
+    return Promise.race([
+      fetch(url, options),
+      new Promise((_, reject) =>
+        setTimeout(() => reject(new Error('Timeout')), timeout)
+      )
+    ]);
+  }
+
+  // ===== Cloud: Read =====
+  async function syncFromCloud(showFeedback = false) {
+    // If we have unsaved local changes, push them first
+    if (isDirty) {
+      await flushPendingSave();
+    }
+
+    if (isSyncing) return;
+    isSyncing = true;
+
+    const refreshBtn = document.getElementById('refreshBtn');
+    refreshBtn.classList.add('spinning');
+    setSyncStatus('syncing', 'جارٍ المزامنة...');
+
+    try {
+      const res = await fetchWithTimeout(`${CLOUD_CONFIG.baseUrl}/${CLOUD_CONFIG.binId}/latest`, {
+        headers: {
+          'X-Master-Key': CLOUD_CONFIG.apiKey,
+          'X-Bin-Meta': 'false'
+        }
+      });
+
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+
+      if (data && Array.isArray(data.tasks)) {
+        const newHash = hashTasks(data.tasks);
+        if (newHash !== lastSyncedHash) {
+          tasks = data.tasks;
+          try { localStorage.setItem('tasks_v1', JSON.stringify(tasks)); } catch (e) {}
+          lastSyncedHash = newHash;
+          render();
+        }
+        lastSyncedAt = Date.now();
+        retryCount = 0;
+        setSyncStatus('online', 'متصل · ' + new Date().toLocaleTimeString('ar-SA', {hour:'2-digit', minute:'2-digit'}));
+        if (showFeedback) showToast('تم التحديث ✓');
+      }
+    } catch (e) {
+      console.error('Sync failed:', e);
+      setSyncStatus('error', 'دون اتصال - يعمل محلياً');
+      if (showFeedback) showToast('تعذّر الاتصال بالخادم', 'error');
+    } finally {
+      isSyncing = false;
+      refreshBtn.classList.remove('spinning');
+    }
+  }
+
+  // ===== Cloud: Write (debounced + retry) =====
+  let saveTimer;
+  let savePromise = null;
+
+  function syncToCloud() {
+    isDirty = true;
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+      savePromise = doSave();
+    }, 800);
+  }
+
+  // Force any pending debounced save to flush now
+  async function flushPendingSave() {
+    if (saveTimer) {
+      clearTimeout(saveTimer);
+      saveTimer = null;
+      savePromise = doSave();
+    }
+    if (savePromise) {
+      await savePromise;
+    }
+  }
+
+  async function doSave() {
+    if (!isDirty) return;
+    setSyncStatus('syncing', 'جارٍ الحفظ...');
+
+    const tasksSnapshot = [...tasks]; // snapshot to detect new changes during request
+
+    try {
+      const res = await fetchWithTimeout(`${CLOUD_CONFIG.baseUrl}/${CLOUD_CONFIG.binId}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Master-Key': CLOUD_CONFIG.apiKey
+        },
+        body: JSON.stringify({ tasks: tasksSnapshot })
+      });
+
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+
+      // If no new changes happened during request, mark clean
+      if (hashTasks(tasks) === hashTasks(tasksSnapshot)) {
+        isDirty = false;
+      }
+      lastSyncedHash = hashTasks(tasksSnapshot);
+      lastSyncedAt = Date.now();
+      retryCount = 0;
+      setSyncStatus('online', 'متصل · ' + new Date().toLocaleTimeString('ar-SA', {hour:'2-digit', minute:'2-digit'}));
+    } catch (e) {
+      console.error('Save failed:', e);
+      retryCount++;
+      if (retryCount < MAX_RETRIES) {
+        setSyncStatus('error', `إعادة المحاولة (${retryCount}/${MAX_RETRIES})...`);
+        // Retry after backoff
+        setTimeout(() => { savePromise = doSave(); }, retryCount * 2000);
+      } else {
+        setSyncStatus('error', 'لم يُحفظ على الخادم - سيُعاد لاحقاً');
+        showToast('فشل الحفظ - سيُعاد عند الاتصال', 'error');
+      }
+    }
+  }
+
+  // ===== Auto-sync every 20 seconds =====
+  function startAutoSync() {
+    setInterval(() => {
+      if (document.hidden || isSyncing) return;
+      // If we have pending local changes, push them; otherwise pull
+      if (isDirty) {
+        flushPendingSave();
+      } else {
+        syncFromCloud();
+      }
+    }, 20000);
+
+    // Online/offline events
+    window.addEventListener('online', () => {
+      if (isDirty) flushPendingSave();
+      else syncFromCloud();
+    });
+    window.addEventListener('offline', () => {
+      setSyncStatus('error', 'لا يوجد اتصال إنترنت');
+    });
+  }
+
+  // ===== Name Modal =====
+  function ensureUserName() {
+    if (userName) return Promise.resolve();
+    return new Promise((resolve) => {
+      const overlay = document.getElementById('nameOverlay');
+      const input = document.getElementById('nameInput');
+      const btn = document.getElementById('nameSaveBtn');
+      overlay.classList.add('active');
+      setTimeout(() => input.focus(), 300);
+
+      const save = () => {
+        const name = input.value.trim();
+        if (!name) {
+          input.style.borderColor = 'var(--danger)';
+          return;
+        }
+        userName = name;
+        localStorage.setItem('userName_v1', userName);
+        overlay.classList.remove('active');
+        resolve();
+      };
+
+      btn.onclick = save;
+      input.onkeydown = (e) => { if (e.key === 'Enter') save(); };
+    });
+  }
+
+  // ===== Date Setup =====
+  const today = new Date();
+  const todayStr = localDateStr(today);
+
+  const arabicDays = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+  const arabicMonths = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+
+  function formatDateAr(dateStr) {
+    if (!dateStr) return '';
+    const d = new Date(dateStr + 'T00:00:00');
+    if (isNaN(d)) return '';
+    return `${d.getDate()} ${arabicMonths[d.getMonth()]} ${d.getFullYear()}`;
+  }
+
+  document.getElementById('todayDate').textContent = formatDateAr(todayStr);
+  document.getElementById('todayDay').textContent = arabicDays[today.getDay()];
+  document.getElementById('sidebarDate').textContent = formatDateAr(todayStr);
+
+  // ===== Filter =====
+  function setFilter(f) {
+    currentFilter = f;
+    document.querySelectorAll('.chip').forEach(c => {
+      c.classList.toggle('active', c.dataset.filter === f);
+    });
+    renderTasks();
+  }
+
+  // ===== Modal =====
+  function openModal(id = null) {
+    editingId = id;
+    const modal = document.getElementById('modalOverlay');
+    // Refresh min date each time (in case user opens app after midnight)
+    const nowStr = localDateStr(new Date());
+    document.getElementById('fReminder').setAttribute('min', nowStr);
+
+    if (id) {
+      const t = tasks.find(x => x.id === id);
+      if (!t) return;
+      document.getElementById('fTitle').value = t.title || '';
+      document.getElementById('fDesc').value = t.desc || '';
+      document.getElementById('fDuration').value = t.duration || '';
+      document.getElementById('fPriority').value = t.priority || 'متوسطة';
+      document.getElementById('fReminder').value = t.reminder || '';
+      modal.querySelector('h2').textContent = '✦ تعديل المهمة';
+    } else {
+      document.getElementById('fTitle').value = '';
+      document.getElementById('fDesc').value = '';
+      document.getElementById('fDuration').value = '';
+      document.getElementById('fPriority').value = 'متوسطة';
+      document.getElementById('fReminder').value = '';
+      modal.querySelector('h2').textContent = '✦ مهمة جديدة';
+    }
+    modal.classList.add('active');
+  }
+
+  function closeModal() {
+    document.getElementById('modalOverlay').classList.remove('active');
+    editingId = null;
+  }
+
+  document.getElementById('modalOverlay').addEventListener('click', function(e) {
+    if (e.target === this) closeModal();
+  });
+
+  // ===== Save Task =====
+  function saveTask() {
+    const title = document.getElementById('fTitle').value.trim();
+    if (!title) {
+      showToast('يرجى كتابة عنوان المهمة', 'error');
+      document.getElementById('fTitle').focus();
+      return;
+    }
+
+    const task = {
+      id: editingId || (Date.now().toString() + Math.random().toString(36).slice(2, 6)),
+      title,
+      desc: document.getElementById('fDesc').value.trim(),
+      duration: document.getElementById('fDuration').value.trim(),
+      priority: document.getElementById('fPriority').value,
+      reminder: document.getElementById('fReminder').value,
+      done: false,
+      author: userName || 'مجهول',
+      created: new Date().toISOString()
+    };
+
+    if (editingId) {
+      const idx = tasks.findIndex(x => x.id === editingId);
+      if (idx > -1) {
+        task.done = tasks[idx].done;
+        task.created = tasks[idx].created;
+        task.author = tasks[idx].author || task.author;
+        tasks[idx] = task;
+        showToast('تم تحديث المهمة');
+      }
+    } else {
+      tasks.push(task);
+      showToast('تمت إضافة المهمة');
+    }
+
+    saveTasks();
+    closeModal();
+    render();
+  }
+
+  // ===== Delete Task =====
+  function deleteTask(id) {
+    const t = tasks.find(x => x.id === id);
+    if (!t) return;
+    showConfirm(
+      'حذف المهمة',
+      `سيتم حذف "${t.title}" نهائياً.`,
+      () => {
+        tasks = tasks.filter(x => x.id !== id);
+        saveTasks();
+        render();
+        showToast('تم حذف المهمة');
+      }
+    );
+  }
+
+  // ===== Toggle Done =====
+  function toggleDone(id, e) {
+    if (e) e.stopPropagation();
+    const t = tasks.find(x => x.id === id);
+    if (!t) return;
+    t.done = !t.done;
+    saveTasks();
+    render();
+  }
+
+  // ===== Expand Card =====
+  function toggleExpand(id, e) {
+    if (e && e.target.classList.contains('task-check')) return;
+    const card = document.querySelector(`.task-card[data-id="${id}"]`);
+    if (card) card.classList.toggle('expanded');
+  }
+
+  // ===== Save to localStorage + Cloud =====
+  function saveTasks() {
+    try {
+      localStorage.setItem('tasks_v1', JSON.stringify(tasks));
+    } catch (e) {
+      showToast('تعذّر الحفظ المحلي', 'error');
+    }
+    syncToCloud();
+  }
+
+  // ===== Render =====
+  function render() {
+    renderTasks();
+    renderReminders();
+    renderWeek();
+  }
+
+  function renderTasks() {
+    const list = document.getElementById('tasksList');
+
+    // Apply filter
+    let filtered = tasks;
+    if (currentFilter === 'active') filtered = tasks.filter(t => !t.done);
+    else if (currentFilter === 'done') filtered = tasks.filter(t => t.done);
+    else if (currentFilter === 'high') filtered = tasks.filter(t => t.priority === 'عالية');
+    else if (currentFilter === 'medium') filtered = tasks.filter(t => t.priority === 'متوسطة');
+    else if (currentFilter === 'low') filtered = tasks.filter(t => t.priority === 'منخفضة');
+
+    if (!filtered.length) {
+      const msg = !tasks.length
+        ? 'لا توجد مهام بعد. أضف مهمتك الأولى!'
+        : 'لا توجد مهام تطابق هذا التصفية';
+      list.innerHTML = `<div class="empty-state"><div class="icon">📝</div><p>${msg}</p></div>`;
+      return;
+    }
+
+    // Smart sort: undone first, then by reminder date (nearest first), then by priority
+    const priorityRank = { 'عالية': 0, 'متوسطة': 1, 'منخفضة': 2 };
+    const sorted = [...filtered].sort((a, b) => {
+      if (a.done !== b.done) return a.done ? 1 : -1;
+      // Both undone: sort by reminder date
+      if (!a.done) {
+        if (a.reminder && b.reminder) return a.reminder.localeCompare(b.reminder);
+        if (a.reminder) return -1;
+        if (b.reminder) return 1;
+        return (priorityRank[a.priority] || 1) - (priorityRank[b.priority] || 1);
+      }
+      return 0;
+    });
+
+    list.innerHTML = sorted.map(t => {
+      const reminderLabel = t.reminder ? `<span class="tag tag-reminder">📅 ${esc(formatDateAr(t.reminder))}</span>` : '';
+      const durationLabel = t.duration ? `<span class="tag tag-duration">⏱ ${esc(t.duration)}</span>` : '';
+      const authorLabel = t.author ? `<span class="tag tag-author">👤 ${esc(t.author)}</span>` : '';
+      const priorityClass = `tag-priority-${t.priority === 'عالية' ? 'high' : t.priority === 'متوسطة' ? 'medium' : 'low'}`;
+
+      // Overdue indicator
+      let overdueLabel = '';
+      if (t.reminder && !t.done && t.reminder < todayStr) {
+        overdueLabel = `<span class="tag tag-priority-high">⚠ متأخرة</span>`;
+      }
+
+      return `
+        <div class="task-card ${t.done ? 'done' : ''}" data-id="${esc(t.id)}" data-priority="${esc(t.priority)}">
+          <div class="task-header" onclick="toggleExpand('${esc(t.id)}', event)">
+            <div class="task-check ${t.done ? 'checked' : ''}" onclick="toggleDone('${esc(t.id)}', event)" role="button" aria-label="تبديل الإكمال">
+              ${t.done ? '✓' : ''}
+            </div>
+            <div class="task-title-wrap">
+              <div class="task-name">${esc(t.title)}</div>
+              <div class="task-meta">
+                <span class="tag ${priorityClass}">${esc(t.priority)}</span>
+                ${authorLabel}
+                ${durationLabel}
+                ${reminderLabel}
+                ${overdueLabel}
+              </div>
+            </div>
+            <span class="task-arrow">▶</span>
+          </div>
+          <div class="task-body">
+            <div class="task-body-inner">
+              <div class="task-desc">${t.desc ? esc(t.desc) : 'لا توجد تفاصيل إضافية.'}</div>
+              <div class="task-actions">
+                <button class="btn-sm" onclick="openModal('${esc(t.id)}')">✏️ تعديل</button>
+                <button class="btn-sm danger" onclick="deleteTask('${esc(t.id)}')">🗑 حذف</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function renderReminders() {
+    const list = document.getElementById('reminderList');
+    const todayReminders = tasks.filter(t => t.reminder === todayStr && !t.done);
+    const count = todayReminders.length;
+
+    document.getElementById('reminderCount').textContent = count;
+
+    const badge = document.getElementById('tabBadge');
+    badge.textContent = count;
+    badge.classList.toggle('visible', count > 0);
+
+    if (!todayReminders.length) {
+      list.innerHTML = `<div class="no-reminders"><div class="icon">🌙</div><p>لا توجد تذكيرات لهذا اليوم</p></div>`;
+      return;
+    }
+
+    list.innerHTML = todayReminders.map(t => `
+      <div class="reminder-item">
+        <div class="r-icon">🔔</div>
+        <div class="r-name">${esc(t.title)}</div>
+        ${t.duration ? `<div class="r-note">⏱ المدة: ${esc(t.duration)}</div>` : ''}
+        ${t.desc ? `<div class="r-note">${esc(t.desc.slice(0, 80))}${t.desc.length > 80 ? '…' : ''}</div>` : ''}
+      </div>
+    `).join('');
+  }
+
+  function renderWeek() {
+    const list = document.getElementById('weekList');
+
+    const start = new Date(today);
+    start.setHours(0,0,0,0);
+    const end = new Date(start);
+    end.setDate(end.getDate() + 7);
+
+    const startStr = localDateStr(start);
+    const endStr = localDateStr(end);
+
+    document.getElementById('weekRange').textContent =
+      `${formatDateAr(startStr)} ← ${formatDateAr(endStr)}`;
+
+    const weekTasks = tasks
+      .filter(t => t.reminder && !t.done && t.reminder >= startStr && t.reminder <= endStr)
+      .sort((a, b) => a.reminder.localeCompare(b.reminder));
+
+    const count = weekTasks.length;
+    document.getElementById('weekCount').textContent = count;
+
+    const badge = document.getElementById('weekBadge');
+    badge.textContent = count;
+    badge.classList.toggle('visible', count > 0);
+
+    if (!count) {
+      list.innerHTML = `<div class="no-reminders"><div class="icon">🗓</div><p>لا توجد مهام هذا الأسبوع</p></div>`;
+      return;
+    }
+
+    list.innerHTML = weekTasks.map(t => {
+      const taskDate = new Date(t.reminder + 'T00:00:00');
+      const daysLeft = Math.round((taskDate - start) / (1000*60*60*24));
+      let dayLabel;
+      if (daysLeft === 0) dayLabel = 'اليوم';
+      else if (daysLeft === 1) dayLabel = 'غداً';
+      else if (daysLeft === 2) dayLabel = 'بعد يومين';
+      else dayLabel = `بعد ${daysLeft} أيام`;
+      return `
+        <div class="reminder-item">
+          <div class="r-icon">📆</div>
+          <div class="r-name">${esc(t.title)}</div>
+          <div class="r-note">📅 ${esc(formatDateAr(t.reminder))} · ${dayLabel}</div>
+          ${t.duration ? `<div class="r-note">⏱ المدة: ${esc(t.duration)}</div>` : ''}
+        </div>
+      `;
+    }).join('');
+  }
+
+  // ===== Keyboard shortcuts (for desktop testing) =====
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      if (document.getElementById('confirmOverlay').classList.contains('active')) hideConfirm();
+      else if (document.getElementById('modalOverlay').classList.contains('active')) closeModal();
+    }
+  });
+
+  // ===== Refresh on app resume (for iOS) =====
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) {
+      const newToday = localDateStr(new Date());
+      if (newToday !== todayStr) {
+        location.reload();
+      } else {
+        syncFromCloud();
+      }
+    }
+  });
+
+  // ===== Init =====
+  (async function init() {
+    render(); // Show cached data immediately
+    await ensureUserName();
+    await syncFromCloud();
+    startAutoSync();
+  })();
+</script>
+
+</body>
+</html>
